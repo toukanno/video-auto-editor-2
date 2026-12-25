@@ -17,6 +17,16 @@ function parseScript(script) {
   return lines;
 }
 
+function captionText(line) {
+  // A hard break also works with libass builds that lack Unicode word wrapping.
+  const characters = [...line];
+  const rows = [];
+  for (let start = 0; start < characters.length; start += 30) {
+    rows.push(characters.slice(start, start + 30).join(''));
+  }
+  return rows.join('\n');
+}
+
 function timestamp(seconds) {
   return new Date(Math.round(seconds * 1000)).toISOString().slice(11, 23).replace('.', ',');
 }
@@ -54,7 +64,7 @@ async function renderLocal({ files, script, duration, outputPath, ffmpeg }) {
       await encode(['-i', wav, '-f', 's16le', raw]);
       const length = (await fs.stat(path.join(temp, raw))).size / 96000;
       if (!length) throw new Error('macOSの日本語音声（Kyoko）で音声を生成できませんでした。システム設定で音声が利用可能か確認してください。');
-      cues.push(`${index + 1}\n${timestamp(elapsed)} --> ${timestamp(elapsed + length)}\n${line}\n`);
+      cues.push(`${index + 1}\n${timestamp(elapsed)} --> ${timestamp(elapsed + length)}\n${captionText(line)}\n`);
       elapsed += length;
       if (elapsed > duration) throw new Error('ナレーションが指定秒数を超えます。台本を短くするか、動画の長さを延ばしてください。');
       audioFiles.push(wav);
