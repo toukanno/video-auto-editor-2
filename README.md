@@ -102,6 +102,20 @@ npm run dev
 npm start
 ```
 
+## Macで手持ちの素材からMP4を作る
+
+1. Node.js 22を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
+   FFmpegはlibassによる字幕焼き込みとlibx264によるH.264書き出しに対応している必要があります。
+   PATHに含まれない場合は `FFMPEG_PATH` に実行ファイルの絶対パスを設定してください。
+2. `npm ci` → `npm run rebuild:native` → `npm start` で起動します。macOSの日本語音声「Kyoko」が必要です。
+3. サイドバーの「素材からMP4」でPNG・JPEG・WebP・MOV・MP4・M4Vを選び、
+   矢印で順番を指定します。
+4. 字幕1枚につき1行の台本を入力し、30〜60秒の長さを指定して保存します。
+
+素材を均等な長さで配置します。長い動画はカットし、短い動画は最後のフレームを保持します。
+元素材の音声を消音し、台本のナレーションと焼き込み字幕を同期させ、
+1280×720のH.264/AAC MP4を書き出します。この操作にOpenAI APIキーは不要です。
+
 ## Build / ビルド
 
 ```bash

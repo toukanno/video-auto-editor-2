@@ -12,7 +12,7 @@ const { ensureDirectories } = require('../modules/data-layer/storage');
 const { createLogger, initFileLogging, closeFileLogging } = require('../modules/data-layer/logger');
 
 const logger = createLogger('main');
-const isDev = !app.isPackaged;
+const isDev = !app.isPackaged && process.argv.includes('--renderer-dev-server');
 
 let mainWindow = null;
 
@@ -77,7 +77,7 @@ function createWindow() {
 app.whenReady().then(async () => {
   try {
     // Initialize storage directories
-    const storagePath = isDev
+    const storagePath = !app.isPackaged
       ? path.join(__dirname, '..', 'storage')
       : path.join(app.getPath('userData'), 'storage');
     ensureDirectories(storagePath);
@@ -86,10 +86,13 @@ app.whenReady().then(async () => {
     initFileLogging(storagePath);
 
     // Initialize database
-    const dbPath = isDev
-      ? path.join(__dirname, '..', 'storage', 'app.db')
-      : path.join(app.getPath('userData'), 'storage', 'app.db');
+    const dbPath = path.join(storagePath, 'app.db');
     initDatabase(dbPath);
+
+    // Finder-launched apps do not inherit Homebrew's shell PATH.
+    if (process.platform === 'darwin') {
+      process.env.PATH = ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH].filter(Boolean).join(':');
+    }
 
     // Check FFmpeg availability
     const ffmpegStatus = await checkFfmpeg();

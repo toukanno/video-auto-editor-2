@@ -7,6 +7,7 @@ import SceneList from './components/SceneList';
 import VideoPreview from './components/VideoPreview';
 import YouTubeUpload from './components/YouTubeUpload';
 import LogPanel from './components/LogPanel';
+import LocalExport from './components/LocalExport';
 import SettingsPanel from './components/SettingsPanel';
 
 const api = window.electronAPI;
@@ -325,6 +326,9 @@ export default function App() {
           statusColors={statusColors}
         />
         <div className="sidebar-footer">
+          {systemInfo?.localExport && (
+            <button className="btn btn-primary btn-sm" onClick={() => setView('local-export')}>素材からMP4</button>
+          )}
           <button className="btn btn-ghost btn-sm" onClick={() => setView('settings')}>
             ⚙ 設定
           </button>
@@ -333,6 +337,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="main-content">
+        {view === 'local-export' && <LocalExport />}
         {view === 'home' && (
           <div className="welcome-screen">
             <h2>AI Video Generator</h2>
