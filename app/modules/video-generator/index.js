@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('node:crypto');
 const { createLogger } = require('../data-layer/logger');
 const logger = createLogger('video-generator');
 
@@ -116,7 +116,7 @@ class VideoGenerator {
 
       command
         .outputOptions([
-          '-c:v', 'libx264',
+          '-c:v', process.mas ? 'libopenh264' : 'libx264',
           '-pix_fmt', 'yuv420p',
           '-c:a', 'aac',
           '-b:a', '192k',
@@ -166,6 +166,7 @@ class VideoGenerator {
         .input(videoPath)
         .outputOptions([
           '-vf', `subtitles='${subtitlePath.replace(/\\/g, '/').replace(/'/g, "'\\''").replace(/:/g, '\\:')}'`,
+          ...(process.mas ? ['-c:v', 'libopenh264'] : []),
           '-c:a', 'copy',
         ])
         .output(outputPath)

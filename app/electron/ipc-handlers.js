@@ -1,5 +1,7 @@
 const { dialog } = require('electron');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
+const { mediaExtensions, parseScript, renderLocal } = require('../modules/local-export');
 const { SimpleStore } = require('../modules/data-layer/simple-store');
 const { ProjectRepository } = require('../modules/data-layer/repositories');
 const { ScriptGenerator } = require('../modules/script-generator');
@@ -64,6 +66,7 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
       return {
         success: true,
         data: {
+          localExport: process.platform === 'darwin',
           ffmpegAvailable: systemInfo.ffmpegStatus?.available || false,
           ffmpegVersion: systemInfo.ffmpegStatus?.version || null,
           hasOpenAIKey: !!process.env.OPENAI_API_KEY,
@@ -74,6 +77,55 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
       return { success: false, error: err.message };
     }
   });
+
+  const selectedMedia = new Map();
+  let exporting = false;
+
+  if (process.platform === 'darwin') {
+    ipcMain.handle('local-export:select', async () => {
+      const result = await dialog.showOpenDialog(getMainWindow(), {
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'スクショ・画面録画', extensions: mediaExtensions }],
+      });
+      if (result.canceled) return [];
+      selectedMedia.clear();
+      return result.filePaths.map(file => {
+        const id = randomUUID();
+        selectedMedia.set(id, file);
+        return { id, name: path.basename(file) };
+      });
+    });
+
+    ipcMain.handle('local-export:render', async (_event, { ids, script, duration } = {}) => {
+      if (exporting) return { error: '別の動画を書き出しています。' };
+      exporting = true;
+      try {
+        if (!systemInfo.ffmpegStatus?.available) {
+          throw new Error('FFmpegが見つかりません。Homebrewの ffmpeg-full をインストールしてください。');
+        }
+        if (!Array.isArray(ids) || !ids.length || !ids.every(id => selectedMedia.has(id))) {
+          throw new Error('素材を選び直してください。');
+        }
+        const files = ids.map(id => selectedMedia.get(id));
+        parseScript(script);
+        const result = await dialog.showSaveDialog(getMainWindow(), {
+          defaultPath: 'video.mp4',
+          filters: [{ name: 'MP4', extensions: ['mp4'] }],
+        });
+        if (result.canceled || !result.filePath) return {};
+        const outputPath = /\.mp4$/i.test(result.filePath) ? result.filePath : result.filePath + '.mp4';
+        await renderLocal({
+          files, script, duration, outputPath, ffmpeg: process.env.FFMPEG_PATH || 'ffmpeg',
+          ...process.mas && { sandboxDirectory: path.join(storagePath, 'temp'), codec: 'libopenh264' },
+        });
+        return { path: outputPath };
+      } catch (err) {
+        return { error: err.stderr?.trim().slice(-1000) || err.message };
+      } finally {
+        exporting = false;
+      }
+    });
+  }
 
   // === Project handlers ===
   ipcMain.handle('project:create', async (_e, data) => {
