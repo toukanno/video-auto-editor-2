@@ -31,7 +31,7 @@ function timestamp(seconds) {
   return new Date(Math.round(seconds * 1000)).toISOString().slice(11, 23).replace('.', ',');
 }
 
-async function renderLocal({ files, script, duration, outputPath, ffmpeg }) {
+async function renderLocal({ files, script, duration, outputPath, ffmpeg, sandboxDirectory, codec = 'libx264' }) {
   const lines = parseScript(script);
   if (!Number.isInteger(duration) || duration < 30 || duration > 60) {
     throw new Error('動画の長さは30〜60秒で指定してください。');
@@ -44,7 +44,10 @@ async function renderLocal({ files, script, duration, outputPath, ffmpeg }) {
     throw new Error('素材と異なるファイル名を指定してください。');
   }
 
-  const temp = await fs.mkdtemp(path.join(path.dirname(outputPath), '.local-export-'));
+  const temp = await fs.mkdtemp(path.join(sandboxDirectory || path.dirname(outputPath), '.local-export-'));
+  const videoOptions = codec === 'libopenh264'
+    ? ['-c:v', codec, '-b:v', '4M']
+    : ['-c:v', codec, '-preset', 'fast'];
   const encode = (args) => run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-nostdin', ...args], {
     cwd: temp, timeout: 180000,
   });
@@ -77,13 +80,16 @@ async function renderLocal({ files, script, duration, outputPath, ffmpeg }) {
       const frames = Math.floor((index + 1) * duration * 30 / files.length)
         - Math.floor(index * duration * 30 / files.length);
       const segment = `clip-${index}.mp4`;
+      // The child processes only need access to the app's own sandbox container.
+      const input = sandboxDirectory ? path.join(temp, `media-${index}${path.extname(file)}`) : file;
+      if (sandboxDirectory) await fs.copyFile(file, input);
       await encode([
         '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=30',
-        '-i', file, '-an',
+        '-i', input, '-an',
         '-filter_complex',
         "[1:v:0]fps=30,scale=w='max(2,trunc(min(1280,720*dar)/2)*2)':h='max(2,trunc(min(720,1280/dar)/2)*2)',setsar=1[media];[0:v:0][media]overlay=(W-w)/2:(H-h)/2:eof_action=repeat:repeatlast=1[video]",
         '-map', '[video]',
-        '-frames:v', String(frames), '-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', segment,
+        '-frames:v', String(frames), ...videoOptions, '-pix_fmt', 'yuv420p', segment,
       ]);
       segments.push(segment);
     }
@@ -93,10 +99,16 @@ async function renderLocal({ files, script, duration, outputPath, ffmpeg }) {
       '-f', 'concat', '-safe', '1', '-i', 'audio.txt',
       '-map', '0:v:0', '-map', '1:a:0',
       '-vf', "subtitles=captions.srt:force_style='FontName=Hiragino Sans,FontSize=18,Outline=2,MarginV=20'",
-      '-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p',
+      ...videoOptions, '-pix_fmt', 'yuv420p',
       '-af', 'apad', '-c:a', 'aac', '-t', String(duration), '-movflags', '+faststart', 'result.mp4',
     ]);
-    await fs.rename(path.join(temp, 'result.mp4'), outputPath);
+    const finished = path.join(temp, 'result.mp4');
+    if (sandboxDirectory) {
+      // A save-panel grant covers the selected file, not sibling temporary files.
+      await fs.copyFile(finished, outputPath);
+    } else {
+      await fs.rename(finished, outputPath);
+    }
   } finally {
     await fs.rm(temp, { recursive: true, force: true });
   }

@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
+const { existsSync } = require('node:fs');
 const { execFile } = require('child_process');
 const dotenv = require('dotenv');
 
@@ -45,7 +46,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
     },
   });
 
@@ -92,6 +93,12 @@ app.whenReady().then(async () => {
     // Finder-launched apps do not inherit Homebrew's shell PATH.
     if (process.platform === 'darwin') {
       process.env.PATH = ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH].filter(Boolean).join(':');
+    }
+
+    if (process.mas) {
+      const bundledFfmpeg = path.join(process.resourcesPath, '..', 'Helpers', 'ffmpeg');
+      if (!existsSync(bundledFfmpeg)) throw new Error('The bundled FFmpeg helper is missing.');
+      process.env.FFMPEG_PATH = bundledFfmpeg;
     }
 
     // Check FFmpeg availability

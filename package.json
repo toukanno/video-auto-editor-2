@@ -11,7 +11,8 @@
     "build:renderer": "webpack --config webpack.renderer.config.js --mode production",
     "build": "npm run build:renderer && electron-builder",
     "pack": "electron-builder --dir",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:mas": "node packaging/mac/build-mas.cjs"
   },
   "build": {
     "appId": "com.aivideo.generator",
@@ -21,15 +22,9 @@
     },
     "files": [
       "app/**/*",
+      "!app/storage{,/**/*}",
       "build/**/*",
-      "node_modules/**/*",
       "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "app/storage",
-        "to": "storage"
-      }
     ],
     "mac": {
       "category": "public.app-category.video"

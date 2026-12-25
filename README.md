@@ -170,3 +170,8 @@ npm run pack
 - [AGENTS.md](./AGENTS.md) — Sub-agent configuration for Claude Code / Codex
 - Commits must pass CI before merging to main
 - Use feature branches + pull requests for all changes
+
+## Mac App Store向けビルド
+
+署名・プロビジョニング・同梱FFmpegの前提、提出前の確認手順は
+[Mac App Store 提出準備](docs/mac-app-store.md) を参照してください。

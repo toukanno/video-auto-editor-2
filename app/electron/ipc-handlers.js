@@ -116,6 +116,7 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
         const outputPath = /\.mp4$/i.test(result.filePath) ? result.filePath : result.filePath + '.mp4';
         await renderLocal({
           files, script, duration, outputPath, ffmpeg: process.env.FFMPEG_PATH || 'ffmpeg',
+          ...process.mas && { sandboxDirectory: path.join(storagePath, 'temp'), codec: 'libopenh264' },
         });
         return { path: outputPath };
       } catch (err) {
