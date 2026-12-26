@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -72,14 +72,21 @@ describe('ProjectRepository', () => {
     });
 
     it('returns all projects ordered by updated_at DESC', () => {
-      const first = repo.create({ theme: 'First' });
-      // Touch the second project so its updated_at is strictly later
-      const second = repo.create({ theme: 'Second' });
-      repo.update(second.id, { status: 'processing' });
-      const projects = repo.list();
-      expect(projects).toHaveLength(2);
-      // Most recently updated should come first
-      expect(projects[0].theme).toBe('Second');
+      // Make timestamp ordering deterministic even on fast CI runners.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+        repo.create({ theme: 'First' });
+        const second = repo.create({ theme: 'Second' });
+        vi.setSystemTime(new Date('2026-01-01T00:00:01.000Z'));
+        repo.update(second.id, { status: 'processing' });
+        const projects = repo.list();
+        expect(projects).toHaveLength(2);
+        expect(projects[0].theme).toBe('Second');
+        expect(projects[1].theme).toBe('First');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
