@@ -88,6 +88,20 @@ describe('ProjectRepository', () => {
         vi.useRealTimers();
       }
     });
+
+    it('orders by most recent update even within the same millisecond (#39/#40)', () => {
+      const first = repo.create({ theme: 'First' });
+      const second = repo.create({ theme: 'Second' });
+      // Rapid successive updates: updated_at must strictly increase so the
+      // ordering never depends on same-millisecond ties.
+      const touchedSecond = repo.update(second.id, { status: 'processing' });
+      const touchedFirst = repo.update(first.id, { status: 'processing' });
+      expect(touchedFirst.updatedAt > touchedSecond.updatedAt).toBe(true);
+      expect(repo.list()[0].theme).toBe('First');
+      const retouchedSecond = repo.update(second.id, { status: 'done' });
+      expect(retouchedSecond.updatedAt > touchedFirst.updatedAt).toBe(true);
+      expect(repo.list()[0].theme).toBe('Second');
+    });
   });
 
   describe('update', () => {
