@@ -28,7 +28,8 @@ Enter a topic and automatically generate a full video — from AI script writing
 ```bash
 git clone https://github.com/toukanno/video-auto-editor-2.git
 cd video-auto-editor-2
-npm install
+npm ci --ignore-scripts
+npm run build:renderer
 npm start
 ```
 
@@ -71,7 +72,7 @@ app/
 
 ### 必要なもの
 
-- **Node.js** 22+
+- **Node.js** 22.12 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
 
@@ -80,9 +81,11 @@ app/
 ```bash
 git clone https://github.com/toukanno/video-auto-editor-2.git
 cd video-auto-editor-2
-npm install
+npm ci --ignore-scripts
 cp .env.example .env
 ```
+
+SQLite の同梱バイナリを使うため、依存のインストール時にライフサイクルスクリプトを実行しません。
 
 `.env` を編集:
 
@@ -99,6 +102,7 @@ YOUTUBE_CLIENT_SECRET=your-google-client-secret
 npm run dev
 
 # プロダクション
+npm run build:renderer
 npm start
 ```
 
@@ -121,7 +125,7 @@ npm run pack
 
 | Layer | Technology |
 |---|---|
-| Framework | Electron 33 |
+| Framework | Electron 45 |
 | Frontend | React 18 + Webpack 5 |
 | AI | OpenAI API (GPT-4o, DALL-E 3, TTS) |
 | Video | FFmpeg (fluent-ffmpeg) |

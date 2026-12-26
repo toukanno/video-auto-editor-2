@@ -44,9 +44,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      # SQLite は同梱の Node-API バイナリを使用する。
+      - run: npm ci --ignore-scripts
       - run: npm run build:renderer
-      # SQLite の Node-API バイナリを含む配布物を作成し、実行時に検証する。
       - run: npm exec -- electron-builder ${{ matrix.target }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
