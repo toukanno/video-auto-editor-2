@@ -29,8 +29,7 @@ Enter a topic and automatically generate a full video — from AI script writing
 git clone https://github.com/toukanno/video-auto-editor-2.git
 cd video-auto-editor-2
 npm ci --ignore-scripts
-npm run build:renderer
-npm start
+npm run dev
 ```
 
 ## Architecture / アーキテクチャ
@@ -101,10 +100,11 @@ YOUTUBE_CLIENT_SECRET=your-google-client-secret
 # 開発モード（Hot reload）
 npm run dev
 
-# プロダクション
-npm run build:renderer
-npm start
+# 配布用パッケージを生成
+npm run build
 ```
+
+配布用のアプリは `dist/` に生成される実行ファイルから起動します。
 
 ## Build / ビルド
 
