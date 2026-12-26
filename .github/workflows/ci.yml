@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+# Only superseded PR runs are cancelled. Main, tags, manual jobs remain independent.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     runs-on: ubuntu-latest

@@ -1,7 +1,6 @@
 name: Performance Log
 on:
-  push:
-    branches: [main, master]
+  workflow_dispatch:
   schedule:
     - cron: '17 9 * * 1'  # Weekly Monday 9:17 AM UTC
 jobs:
