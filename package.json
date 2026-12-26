@@ -15,6 +15,7 @@
   "build": {
     "appId": "com.aivideo.generator",
     "productName": "AI Video Generator",
+    "npmRebuild": false,
     "directories": {
       "output": "dist"
     },

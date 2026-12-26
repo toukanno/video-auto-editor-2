@@ -21,3 +21,33 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:renderer
+
+  package-smoke:
+    name: Package and launch (${{ matrix.os }})
+    if: github.event_name == 'pull_request'
+    needs: ci
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis --x64
+            executable: dist/win-unpacked/AI Video Generator.exe
+          - os: macos-15
+            target: --mac dmg --arm64
+            executable: dist/mac-arm64/AI Video Generator.app/Contents/MacOS/AI Video Generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:renderer
+      # SQLite の Node-API バイナリを含む配布物を作成し、実行時に検証する。
+      - run: npm exec -- electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: node scripts/smoke-packaged-app.cjs "${{ matrix.executable }}"
