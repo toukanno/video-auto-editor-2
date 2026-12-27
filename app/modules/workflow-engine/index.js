@@ -70,10 +70,21 @@ class WorkflowEngine extends EventEmitter {
     const workflow = this.activeWorkflows.get(projectId);
     if (!workflow) return;
 
-    for (const step of workflow.steps) {
+    const succeeded = await this._runSteps(projectId, workflow, workflow.steps);
+    if (succeeded) this._finishWorkflow(projectId, workflow);
+  }
+
+  /**
+   * Run the given steps in order. Stops at the first failure.
+   * @returns {Promise<boolean>} true when every step completed
+   */
+  async _runSteps(projectId, workflow, steps) {
+    for (const step of steps) {
       try {
         step.status = 'running';
         step.startedAt = new Date().toISOString();
+        step.completedAt = null;
+        step.error = null;
         workflow.currentStep = step.id;
 
         this.emit('progress', {
@@ -103,24 +114,36 @@ class WorkflowEngine extends EventEmitter {
 
         logger.error(`Step ${step.name} failed: ${err.message}`);
 
-        this.emit('error', {
-          projectId,
-          step: step.id,
-          stepName: step.name,
-          error: err.message,
-        });
-
-        // Save partial results
+        // Persist the failure first so it survives even if a listener throws
         this.modules.projectRepo.update(projectId, {
           status: 'failed',
           failedStep: step.id,
         });
 
-        return; // Stop workflow on failure
+        // An EventEmitter throws on 'error' when nobody listens; never let that
+        // mask the real failure.
+        if (this.listenerCount('error') > 0) {
+          this.emit('error', {
+            projectId,
+            step: step.id,
+            stepName: step.name,
+            error: err.message,
+          });
+        }
+
+        return false; // Stop workflow on failure
       }
     }
 
+    return true;
+  }
+
+  /**
+   * Mark a workflow as completed and release it from memory
+   */
+  _finishWorkflow(projectId, workflow) {
     workflow.status = 'completed';
+    workflow.currentStep = null;
     workflow.completedAt = new Date().toISOString();
     this.modules.projectRepo.update(projectId, { status: 'ready_for_review' });
 
@@ -241,47 +264,81 @@ class WorkflowEngine extends EventEmitter {
   }
 
   /**
-   * Retry a specific failed step
+   * Retry a failed step, then continue with the steps after it.
+   * Works for a workflow still in memory and, after an app restart, for a
+   * project whose failure was persisted (`status: 'failed'`).
    */
   async retryStep(projectId, stepId) {
-    const workflow = this.activeWorkflows.get(projectId);
-    if (!workflow) throw new Error('No active workflow found');
+    let workflow = this.activeWorkflows.get(projectId);
 
-    const step = workflow.steps.find((s) => s.id === stepId);
-    if (!step) throw new Error(`Step not found: ${stepId}`);
-
-    step.status = 'pending';
-    step.error = null;
-    workflow.status = 'running';
-
-    try {
-      step.status = 'running';
-      step.startedAt = new Date().toISOString();
-      await this._executeStep(projectId, stepId);
-      step.status = 'completed';
-      step.completedAt = new Date().toISOString();
-
-      this.emit('stepComplete', { projectId, step: stepId });
-
-      // Continue with remaining steps
-      const stepIndex = workflow.steps.findIndex((s) => s.id === stepId);
-      const remainingSteps = workflow.steps.slice(stepIndex + 1).filter((s) => s.status !== 'completed');
-
-      for (const nextStep of remainingSteps) {
-        await this._executeStep(projectId, nextStep.id);
-        nextStep.status = 'completed';
-        nextStep.completedAt = new Date().toISOString();
-        this.emit('stepComplete', { projectId, step: nextStep.id });
-      }
-
-      workflow.status = 'completed';
-      this.modules.projectRepo.update(projectId, { status: 'ready_for_review' });
-    } catch (err) {
-      step.status = 'failed';
-      step.error = err.message;
-      workflow.status = 'failed';
-      this.emit('error', { projectId, step: stepId, error: err.message });
+    if (!workflow) {
+      workflow = this._restoreFailedWorkflow(projectId, stepId);
+      if (!workflow) throw new Error('No active workflow found');
+      this.activeWorkflows.set(projectId, workflow);
     }
+
+    if (workflow.status === 'running') {
+      throw new Error('Workflow is already running');
+    }
+
+    const stepIndex = workflow.steps.findIndex((s) => s.id === stepId);
+    if (stepIndex === -1) throw new Error(`Step not found: ${stepId}`);
+
+    const blocking = workflow.steps.slice(0, stepIndex).find((s) => s.status !== 'completed');
+    if (blocking) {
+      // Later steps read the output of earlier ones, so they cannot be skipped
+      throw new Error(`Step ${stepId} cannot run before ${blocking.id} succeeds`);
+    }
+
+    workflow.status = 'running';
+    workflow.completedAt = null;
+    this.modules.projectRepo.update(projectId, { status: 'processing', failedStep: null });
+
+    // The retried step plus everything after it that has not completed yet
+    const stepsToRun = workflow.steps.filter(
+      (s, index) => index === stepIndex || (index > stepIndex && s.status !== 'completed')
+    );
+    for (const step of stepsToRun) {
+      step.status = 'pending';
+      step.error = null;
+    }
+
+    const succeeded = await this._runSteps(projectId, workflow, stepsToRun);
+    if (succeeded) this._finishWorkflow(projectId, workflow);
+  }
+
+  /**
+   * Rebuild the in-memory state of a failed workflow from the project record.
+   * Steps before the retried one are treated as completed; their results are
+   * already stored in the database.
+   */
+  _restoreFailedWorkflow(projectId, stepId) {
+    const project = this.modules.projectRepo.get(projectId);
+    if (!project || project.status !== 'failed') return null;
+
+    const stepIndex = WORKFLOW_STEPS.findIndex((s) => s.id === stepId);
+    if (stepIndex === -1) throw new Error(`Step not found: ${stepId}`);
+
+    const failedIndex = WORKFLOW_STEPS.findIndex((s) => s.id === project.failedStep);
+    if (failedIndex !== -1 && stepIndex > failedIndex) {
+      // Skipping past the step that actually failed would leave its output missing
+      throw new Error(`Step ${stepId} cannot run before ${project.failedStep} succeeds`);
+    }
+
+    return {
+      projectId,
+      status: 'failed',
+      currentStep: stepId,
+      steps: WORKFLOW_STEPS.map((s, index) => ({
+        ...s,
+        status: index < stepIndex ? 'completed' : 'pending',
+        startedAt: null,
+        completedAt: null,
+        error: null,
+      })),
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+    };
   }
 
   /**
