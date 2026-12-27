@@ -26,7 +26,7 @@ npm start                # Run production Electron (loads build/index.html)
 npm test                 # Run vitest test suite
 ```
 
-Tests are in `tests/` — currently covering ScenePlanner (10 tests) and SubtitleGenerator (7 tests).
+Tests are in `tests/` — covering ScenePlanner, SubtitleGenerator, the data layer and the WorkflowEngine state transitions (start, failure, retry).
 
 ## Dependency Direction
 

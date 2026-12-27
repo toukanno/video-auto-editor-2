@@ -10,7 +10,7 @@
   体験版アプリなどに含まれるバイナリの流用は避けます。
 - App Store用アイコン（ICNS）はビルド時に生成されます。
 
-以下の環境変数に絶対パスを設定し、`npm ci` → `npm run build:mas` を実行します。
+以下の環境変数に絶対パスを設定し、`npm ci --ignore-scripts` → `npm run build:mas` を実行します。
 
 | 変数 | ファイル |
 | --- | --- |

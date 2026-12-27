@@ -28,8 +28,8 @@ Enter a topic and automatically generate a full video — from AI script writing
 ```bash
 git clone https://github.com/toukanno/video-auto-editor-2.git
 cd video-auto-editor-2
-npm install
-npm start
+npm ci --ignore-scripts
+npm run dev
 ```
 
 ## Architecture / アーキテクチャ
@@ -71,7 +71,7 @@ app/
 
 ### 必要なもの
 
-- **Node.js** 22+
+- **Node.js** 22.12 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
 
@@ -80,9 +80,11 @@ app/
 ```bash
 git clone https://github.com/toukanno/video-auto-editor-2.git
 cd video-auto-editor-2
-npm install
+npm ci --ignore-scripts
 cp .env.example .env
 ```
+
+SQLite の同梱バイナリを使うため、依存のインストール時にライフサイクルスクリプトを実行しません。
 
 `.env` を編集:
 
@@ -98,16 +100,19 @@ YOUTUBE_CLIENT_SECRET=your-google-client-secret
 # 開発モード（Hot reload）
 npm run dev
 
-# プロダクション
-npm start
+# 配布用パッケージを生成
+npm run build
 ```
+
+配布用のアプリは `dist/` に生成される実行ファイルから起動します。
 
 ## Macで手持ちの素材からMP4を作る
 
-1. Node.js 22を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
+1. Node.js 22.12以降を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
    FFmpegはlibassによる字幕焼き込みとlibx264によるH.264書き出しに対応している必要があります。
    PATHに含まれない場合は `FFMPEG_PATH` に実行ファイルの絶対パスを設定してください。
-2. `npm ci` → `npm run rebuild:native` → `npm start` で起動します。macOSの日本語音声「Kyoko」が必要です。
+2. `npm ci --ignore-scripts` → `npm start` で起動します（SQLite は同梱バイナリを使うため、再ビルドは不要です）。
+   macOSの日本語音声「Kyoko」が必要です。
 3. サイドバーの「素材からMP4」でPNG・JPEG・WebP・MOV・MP4・M4Vを選び、
    矢印で順番を指定します。
 4. 字幕1枚につき1行の台本を入力し、30〜60秒の長さを指定して保存します。
@@ -135,7 +140,7 @@ npm run pack
 
 | Layer | Technology |
 |---|---|
-| Framework | Electron 33 |
+| Framework | Electron 45 |
 | Frontend | React 18 + Webpack 5 |
 | AI | OpenAI API (GPT-4o, DALL-E 3, TTS) |
 | Video | FFmpeg (fluent-ffmpeg) |

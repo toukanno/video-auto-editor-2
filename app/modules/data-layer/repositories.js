@@ -3,13 +3,24 @@ const { getDatabase } = require('./database');
 const { createLogger } = require('./logger');
 const logger = createLogger('repository');
 
+// ISO timestamps have millisecond precision, so rapid create/update calls
+// can share the same updated_at and make ORDER BY updated_at DESC unstable
+// (the CI failures in #39/#40). Issue strictly increasing timestamps within
+// this process so "most recently updated" is always well-defined.
+let lastTimestampMs = 0;
+function nextTimestamp() {
+  const nowMs = Math.max(Date.now(), lastTimestampMs + 1);
+  lastTimestampMs = nowMs;
+  return new Date(nowMs).toISOString();
+}
+
 class ProjectRepository {
   // === Projects ===
 
   create(data) {
     const db = getDatabase();
     const id = uuidv4();
-    const now = new Date().toISOString();
+    const now = nextTimestamp();
 
     db.prepare(`
       INSERT INTO projects (id, name, theme, duration, tone, target_audience, language, platform, status, created_at, updated_at)
@@ -32,7 +43,7 @@ class ProjectRepository {
 
   list() {
     const db = getDatabase();
-    return db.prepare('SELECT * FROM projects ORDER BY updated_at DESC').all().map(this._mapProject);
+    return db.prepare('SELECT * FROM projects ORDER BY updated_at DESC, rowid DESC').all().map(this._mapProject);
   }
 
   get(id) {
@@ -43,7 +54,7 @@ class ProjectRepository {
 
   update(id, data) {
     const db = getDatabase();
-    const now = new Date().toISOString();
+    const now = nextTimestamp();
     const fields = [];
     const values = [];
 
