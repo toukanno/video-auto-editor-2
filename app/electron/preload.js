@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     info: () => ipcRenderer.invoke('system:info'),
   },
 
+  localExport: {
+    select: () => ipcRenderer.invoke('local-export:select'),
+    render: (options) => ipcRenderer.invoke('local-export:render', options),
+  },
+
   // Project management
   project: {
     create: (data) => ipcRenderer.invoke('project:create', data),
