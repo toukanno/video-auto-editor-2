@@ -14,6 +14,7 @@ const { YouTubePublisher } = require('../modules/youtube-publisher');
 const { WorkflowEngine } = require('../modules/workflow-engine');
 const { createAIProvider } = require('../modules/ai-provider');
 const { createLogger } = require('../modules/data-layer/logger');
+const { createOpenDialog } = require('./open-dialog');
 
 const logger = createLogger('ipc');
 
@@ -27,6 +28,8 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
       youtubeClientSecret: '',
     },
   });
+
+  const openDialog = createOpenDialog(dialog, store);
 
   // Restore saved credentials to environment
   const savedKey = store.get('openaiApiKey');
@@ -83,10 +86,10 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
 
   if (process.platform === 'darwin') {
     ipcMain.handle('local-export:select', async () => {
-      const result = await dialog.showOpenDialog(getMainWindow(), {
+      const result = await openDialog({
         properties: ['openFile', 'multiSelections'],
         filters: [{ name: 'スクショ・画面録画', extensions: mediaExtensions }],
-      });
+      }, getMainWindow());
       if (result.canceled) return [];
       selectedMedia.clear();
       return result.filePaths.map(file => {
@@ -251,7 +254,7 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
 
   ipcMain.handle('voice:importFile', async (_e, sceneId) => {
     try {
-      const result = await dialog.showOpenDialog({
+      const result = await openDialog({
         filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }],
         properties: ['openFile'],
       });
@@ -434,7 +437,7 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
   // === Dialog handlers ===
   ipcMain.handle('dialog:selectFile', async (_e, options) => {
     try {
-      const result = await dialog.showOpenDialog(options || {});
+      const result = await openDialog(options || {});
       if (result.canceled) return { success: false, error: 'Canceled' };
       return { success: true, data: result.filePaths };
     } catch (err) {
@@ -444,7 +447,7 @@ function registerIpcHandlers(ipcMain, getMainWindow, storagePath, systemInfo = {
 
   ipcMain.handle('dialog:selectDirectory', async () => {
     try {
-      const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+      const result = await openDialog({ properties: ['openDirectory'] });
       if (result.canceled) return { success: false, error: 'Canceled' };
       return { success: true, data: result.filePaths[0] };
     } catch (err) {
