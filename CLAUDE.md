@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AI-powered desktop app that automates video creation and YouTube publishing. Enter a topic and the pipeline runs: AI script generation (GPT-4o) -> scene planning -> image generation (DALL-E 3) -> voice synthesis (TTS) -> subtitle generation -> FFmpeg video rendering -> YouTube upload.
 
-**Tech stack:** Electron 33 (main process) + React 18 (renderer, bundled by Webpack 5). SQLite via better-sqlite3 for persistence. OpenAI SDK for AI features. fluent-ffmpeg for video rendering. googleapis for YouTube Data API.
+**Tech stack:** Electron 45 (main process) + React 18 (renderer, bundled by Webpack 5). SQLite via better-sqlite3 for persistence. OpenAI SDK for AI features. fluent-ffmpeg for video rendering. googleapis for YouTube Data API.
 
 ## Commands
 
@@ -43,7 +43,7 @@ renderer (React) --IPC via preload.js--> electron/main.js --> ipc-handlers.js --
 
 | Directory | Role |
 |---|---|
-| `app/electron/` | Electron main process: window creation (`main.js`), IPC bridge (`preload.js`), handler registration (`ipc-handlers.js`) |
+| `app/electron/` | Electron main process: window creation (`main.js`), IPC bridge (`preload.js`), handler registration (`ipc-handlers.js`), open-file dialog that remembers the last folder (`open-dialog.js`) |
 | `app/modules/` | Backend modules, each with `index.js` entry. Self-contained per domain |
 | `app/modules/workflow-engine/` | Pipeline orchestrator. Runs 7 steps sequentially, emits progress events |
 | `app/modules/data-layer/` | SQLite database, file storage, logger, SimpleStore (JSON persistence) |

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/toukanno/video-auto-editor-2/actions/workflows/ci.yml/badge.svg)](https://github.com/toukanno/video-auto-editor-2/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron)](https://www.electronjs.org/)
 
 テーマを入力するだけで、**AI台本生成 → 画像生成 → 音声合成 → 動画レンダリング → YouTube投稿** までを自動化するデスクトップアプリです。
 
@@ -71,6 +71,7 @@ app/
 
 ### 必要なもの
 
+- **OS**: macOS 13 以降、または 64bit 版の Windows 10 / 11（Electron 45 の対応範囲）
 - **Node.js** 22.12 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
