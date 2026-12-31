@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/toukanno/video-auto-editor-2/actions/workflows/ci.yml/badge.svg)](https://github.com/toukanno/video-auto-editor-2/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron)](https://www.electronjs.org/)
 
 テーマを入力するだけで、**AI台本生成 → 画像生成 → 音声合成 → 動画レンダリング → YouTube投稿** までを自動化するデスクトップアプリです。
 
@@ -71,9 +71,10 @@ app/
 
 ### 必要なもの
 
-- **Node.js** 22.12 以降
+- **Node.js** 22.15 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
+- **OS**: macOS 13 以降、または 64bit 版の Windows 10 / 11（Electron 45 の対応範囲）
 
 ### セットアップ
 
@@ -108,7 +109,7 @@ npm run build
 
 ## Macで手持ちの素材からMP4を作る
 
-1. Node.js 22.12以降を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
+1. Node.js 22.15以降を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
    FFmpegはlibassによる字幕焼き込みとlibx264によるH.264書き出しに対応している必要があります。
    PATHに含まれない場合は `FFMPEG_PATH` に実行ファイルの絶対パスを設定してください。
 2. `npm ci --ignore-scripts` → `npm start` で起動します（SQLite は同梱バイナリを使うため、再ビルドは不要です）。
