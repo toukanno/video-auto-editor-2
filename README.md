@@ -71,10 +71,10 @@ app/
 
 ### 必要なもの
 
-- **OS**: macOS 13 以降、または 64bit 版の Windows 10 / 11（Electron 45 の対応範囲）
 - **Node.js** 22.12 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
+- **OS**: macOS 13 以降、または 64bit 版の Windows 10 / 11（Electron 45 の対応範囲）
 
 ### セットアップ
 

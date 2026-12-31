@@ -3,9 +3,6 @@
   "version": "1.0.0",
   "description": "AI動画生成 & YouTube投稿自動化 Electron アプリ",
   "main": "app/electron/main.js",
-  "engines": {
-    "node": ">=22.12.0"
-  },
   "scripts": {
     "start": "npm run build:renderer && electron .",
     "dev": "concurrently \"npm run dev:renderer\" \"wait-on http://localhost:3000 && electron . --renderer-dev-server\"",
