@@ -71,7 +71,7 @@ app/
 
 ### 必要なもの
 
-- **Node.js** 22.12 以降
+- **Node.js** 22.15 以降
 - **FFmpeg** (動画レンダリングに必要)
 - **OpenAI API Key**
 - **OS**: macOS 13 以降、または 64bit 版の Windows 10 / 11（Electron 45 の対応範囲）
@@ -109,7 +109,7 @@ npm run build
 
 ## Macで手持ちの素材からMP4を作る
 
-1. Node.js 22.12以降を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
+1. Node.js 22.15以降を用意し、Homebrewで `brew install ffmpeg-full` を実行します。
    FFmpegはlibassによる字幕焼き込みとlibx264によるH.264書き出しに対応している必要があります。
    PATHに含まれない場合は `FFMPEG_PATH` に実行ファイルの絶対パスを設定してください。
 2. `npm ci --ignore-scripts` → `npm start` で起動します（SQLite は同梱バイナリを使うため、再ビルドは不要です）。
